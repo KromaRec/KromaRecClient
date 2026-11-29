@@ -27,9 +27,10 @@ $defines = foreach ($key in $files.Keys) {
     $null = $line[0] -match '^\s*\d+\s+\d+\s+([0-9a-f]{40})\s+'
     '#define ' + $key + 'SHA1 "' + $Matches[1].ToLowerInvariant() + '"'
 }
+$sourceHash = (Get-FileHash -LiteralPath $patch -Algorithm SHA256).Hash
 $identity = [Reflection.AssemblyName]::GetAssemblyName($patch)
-if ($identity.Name -cne 'KromaRec.Patch' -or $identity.Version.ToString() -ne '0.3.1.0') {
-    throw 'Build KromaRec.Patch 0.3.1 against 20230414 and pass its release DLL.'
+if ($identity.Name -cne 'KromaRec.Patch' -or $identity.Version.ToString() -ne '0.3.2.0') {
+    throw 'Build KromaRec.Patch 0.3.2 against 20230414 and pass its release DLL.'
 }
 
 $stage = Join-Path $root 'stage'
@@ -55,7 +56,14 @@ try {
     $bundled = Get-ChildItem -LiteralPath $loader -File -Force -Recurse |
         Where-Object { $_.DirectoryName -ne $loader -or $_.Name -in @('winhttp.dll', '.doorstop_version', 'doorstop_config.ini') } |
         Sort-Object FullName
-    $defines + @('#define PatchSHA256 "' + (Get-FileHash -LiteralPath $patch).Hash + '"') |
+    $payload = Join-Path $work 'KromaRec.Patch.dll'
+    Copy-Item -LiteralPath $patch -Destination $payload
+    if ((Get-FileHash -LiteralPath $payload -Algorithm SHA256).Hash -ne $sourceHash) {
+        throw 'The plugin changed during staging. Build the installer again.'
+    }
+    $stagedIdentity = [Reflection.AssemblyName]::GetAssemblyName($payload)
+    if ($stagedIdentity.FullName -cne $identity.FullName) { throw 'Staged plugin identity mismatch.' }
+    $defines + @('#define PatchSHA256 "' + (Get-FileHash -LiteralPath $payload).Hash + '"') |
         Set-Content -Encoding Ascii -LiteralPath (Join-Path $work 'checksums.iss')
     $loaderEntries = foreach ($item in $bundled) {
         $relative = $item.FullName.Substring($loader.Length + 1).Replace('/', '\')
@@ -69,7 +77,6 @@ try {
         (Get-FileHash -LiteralPath $_.FullName).Hash + ' ' + $_.FullName.Substring($loader.Length + 1).Replace('/', '\')
     } | Set-Content -Encoding Ascii -LiteralPath (Join-Path $work 'loader.sha256')
 
-    Copy-Item -LiteralPath $patch -Destination (Join-Path $work 'KromaRec.Patch.dll')
     Set-Content -Encoding Ascii -LiteralPath (Join-Path $work 'loader.owner') -Value 'KromaRec Client loader 6.0.0-pre.2'
     if ($BepInExZip -eq (Join-Path $work 'BepInEx.zip')) { Remove-Item -LiteralPath $BepInExZip }
     if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
