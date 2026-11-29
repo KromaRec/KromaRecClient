@@ -29,8 +29,8 @@ $defines = foreach ($key in $files.Keys) {
 }
 $sourceHash = (Get-FileHash -LiteralPath $patch -Algorithm SHA256).Hash
 $identity = [Reflection.AssemblyName]::GetAssemblyName($patch)
-if ($identity.Name -cne 'KromaRec.Patch' -or $identity.Version.ToString() -ne '0.3.2.0') {
-    throw 'Build KromaRec.Patch 0.3.2 against 20230414 and pass its release DLL.'
+if ($identity.Name -cne 'KromaRec.Patch' -or $identity.Version.ToString() -ne '0.4.0.0') {
+    throw 'Build KromaRec.Patch 0.4.0 against 20230414 and pass its release DLL.'
 }
 
 $stage = Join-Path $root 'stage'

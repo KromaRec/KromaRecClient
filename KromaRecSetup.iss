@@ -6,7 +6,7 @@
 AppId={{B6032AF7-9C25-49D8-9438-D04386181656}
 AppName=KromaRec Client
 AppPublisher=KromaRec
-AppVersion=0.1.0
+AppVersion=0.4.0
 AppSupportURL=https://github.com/KromaRec/KromaRecClient
 DefaultDirName={userprofile}\Games\KromaRec-20230414
 DisableProgramGroupPage=yes
@@ -63,7 +63,7 @@ begin
     'Enter the HTTPS service origins.',
     'Setup preserves the existing KromaRec configuration during repair. Edit that file to change servers after installation.');
   BackendPage.Add('Discovery origin:', False);
-  BackendPage.Add('Match origin:', False);
+  BackendPage.Add('Match HTTPS origin (optional):', False);
   PhotonPage := CreateInputQueryPage(BackendPage.ID, 'KromaRec Photon',
     'Enter the Luxon server details.', 'Use the values configured by your server operator.');
   PhotonPage.Add('Photon NameServer host:', False);
@@ -71,7 +71,7 @@ begin
   PhotonPage.Add('Photon region:', False);
   PhotonPage.Add('Photon Realtime UUID:', False);
   BackendPage.Values[0] := 'https://ns.rec.test';
-  BackendPage.Values[1] := 'https://match.rec.test';
+  BackendPage.Values[1] := '';
   PhotonPage.Values[0] := '127.0.0.1';
   PhotonPage.Values[1] := '5058';
   PhotonPage.Values[2] := 'us';
@@ -160,8 +160,8 @@ end;
 function ServerError: String;
 begin
   Result := '';
-  if not IsHttpsOrigin(BackendPage.Values[0]) or not IsHttpsOrigin(BackendPage.Values[1]) then
-    Result := 'Discovery and Match each require an HTTPS origin without a path, query or credentials.'
+  if not IsHttpsOrigin(BackendPage.Values[0]) or ((BackendPage.Values[1] <> '') and not IsHttpsOrigin(BackendPage.Values[1])) then
+    Result := 'Discovery and any explicit Match setting require an HTTPS origin without a path, query or credentials.'
   else if not IsHost(PhotonPage.Values[0]) or not IsPort(PhotonPage.Values[1]) then
     Result := 'Enter a Photon DNS name or IPv4 address and a UDP port from 1 to 65535.'
   else if (Length(PhotonPage.Values[2]) < 2) or (Length(PhotonPage.Values[2]) > 16) or
@@ -198,8 +198,8 @@ begin
   Problem := '';
   if CurPageID = wpSelectDir then Problem := VerifyGame;
   if CurPageID = BackendPage.ID then begin
-    if not IsHttpsOrigin(BackendPage.Values[0]) or not IsHttpsOrigin(BackendPage.Values[1]) then
-      Problem := 'Enter two HTTPS origins without paths, queries or credentials.';
+    if not IsHttpsOrigin(BackendPage.Values[0]) or ((BackendPage.Values[1] <> '') and not IsHttpsOrigin(BackendPage.Values[1])) then
+      Problem := 'Enter the discovery HTTPS origin and optionally a match HTTPS origin.';
   end;
   if CurPageID = PhotonPage.ID then Problem := ServerError;
   Result := Problem = '';
