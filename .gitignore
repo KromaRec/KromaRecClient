@@ -1,2 +1,4 @@
 /stage/
 /Output/
+
+.installer-build.lock

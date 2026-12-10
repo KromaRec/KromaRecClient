@@ -6,9 +6,10 @@
 AppId={{B6032AF7-9C25-49D8-9438-D04386181656}
 AppName=KromaRec Client
 AppPublisher=KromaRec
-AppVersion=0.4.0
+AppVersion=0.5.2
 AppSupportURL=https://github.com/KromaRec/KromaRecClient
-DefaultDirName={userprofile}\Games\KromaRec-20230414
+DefaultDirName={code:ExistingGame}
+AppendDefaultDirName=no
 DisableProgramGroupPage=yes
 DisableDirPage=no
 DirExistsWarning=no
@@ -27,34 +28,76 @@ RestartApplications=no
 AppMutex=KromaRecClientSetup
 SetupMutex=KromaRecClientInstaller
 
-[Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
-
 [Files]
 #include "stage\loader-files.iss"
 Source: "stage\loader.owner"; DestDir: "{app}\BepInEx"; DestName: "kromarec-loader.owner"; Flags: ignoreversion; Check: InstallLoader
 Source: "stage\loader.sha256"; Flags: dontcopy
-Source: "stage\KromaRec.Patch.dll"; DestDir: "{app}\BepInEx\plugins"; Flags: ignoreversion; AfterInstall: VerifyInstalledPatch
-
-[Icons]
-Name: "{autoprograms}\KromaRec Client (Screen)"; Filename: "{app}\RecRoom.exe"; Parameters: "+forcemode:screen"; WorkingDir: "{app}"
-Name: "{autoprograms}\KromaRec Client (VR)"; Filename: "{app}\RecRoom.exe"; Parameters: "+forcemode:vr"; WorkingDir: "{app}"
-Name: "{autodesktop}\KromaRec Client"; Filename: "{app}\RecRoom.exe"; Parameters: "+forcemode:screen"; WorkingDir: "{app}"; Tasks: desktopicon
+Source: "stage\KromaRec.Patch.dll"; DestDir: "{app}\BepInEx\plugins"; Flags: ignoreversion; BeforeInstall: BackupPatch; AfterInstall: VerifyInstalledPatch
+Source: "stage\installed.sha256"; DestDir: "{app}\KromaRec-backups"; Flags: ignoreversion; AfterInstall: VerifyReceipt
 
 [Code]
 var
   BackendPage, PhotonPage: TInputQueryWizardPage;
   OwnLoader: Boolean;
 
+function ExistingGame(Param: String): String;
+var
+  Candidate: String;
+begin
+  Result := ExpandConstant('{userprofile}\Games\KromaRec-20230414');
+  Candidate := GetEnv('RECROOM_PATH');
+  if (Candidate <> '') and FileExists(AddBackslash(Candidate) + 'RecRoom.exe') then
+    Result := Candidate
+  else if not FileExists(AddBackslash(Result) + 'RecRoom.exe') and
+          FileExists('C:\Games\KromaRec-20230414\RecRoom.exe') then
+    Result := 'C:\Games\KromaRec-20230414';
+end;
+
 function InstallLoader: Boolean;
 begin
   Result := OwnLoader;
+end;
+
+procedure BackupPatch;
+var
+  Target, Folder, Digest, Backup, Receipt, Version: String;
+  RecordText: AnsiString;
+  I: Integer;
+begin
+  Target := ExpandConstant('{app}\BepInEx\plugins\KromaRec.Patch.dll');
+  if not FileExists(Target) then Exit;
+  Digest := Lowercase(GetSHA256OfFile(Target));
+  if SameText(Digest, '{#PatchSHA256}') then Exit;
+  Folder := ExpandConstant('{app}\KromaRec-backups\');
+  Backup := Folder + Digest + '.bin';
+  if not ForceDirectories(Folder) then RaiseException('Cannot create backup directory.');
+  if not FileExists(Backup) then
+    if not FileCopy(Target, Backup, True) then RaiseException('Cannot back up patch.');
+  if not SameText(GetSHA256OfFile(Backup), Digest) then RaiseException('Backup hash mismatch.');
+  if not LoadStringFromFile(Folder + 'installed.sha256', RecordText) then Exit;
+  Receipt := Trim(String(RecordText));
+  Version := Copy(Receipt, 1, Pos(' ', Receipt) - 1);
+  if (Length(Version) < 1) or (Length(Version) > 32) or (Receipt <> Version + ' ' + Digest) then Exit;
+  for I := 1 to Length(Version) do
+    if Pos(Version[I], '0123456789.') = 0 then Exit;
+  if not SaveStringToFile(Folder + 'previous.sha256', RecordText, False) then
+    RaiseException('Cannot save previous receipt.');
 end;
 
 procedure VerifyInstalledPatch;
 begin
   if not SameText(GetSHA256OfFile(ExpandConstant('{app}\BepInEx\plugins\KromaRec.Patch.dll')), '{#PatchSHA256}') then
     RaiseException('The installed KromaRec patch failed its SHA-256 check.');
+end;
+
+procedure VerifyReceipt;
+var
+  RecordText: AnsiString;
+begin
+  if not LoadStringFromFile(ExpandConstant('{app}\KromaRec-backups\installed.sha256'), RecordText) then
+    RaiseException('Installed receipt is missing.');
+  if Trim(String(RecordText)) <> '0.5.2 ' + Lowercase('{#PatchSHA256}') then
+    RaiseException('Installed receipt does not match the patch.');
 end;
 
 procedure InitializeWizard;

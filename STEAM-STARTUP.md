@@ -4,7 +4,7 @@ The supplied screenshot reports “Failed to initialize Steam Platform”. No ma
 
 | Candidate | Evidence and disposition |
 | --- | --- |
-| Steam client, account entitlement and launch context | User reported no Steam setup for this installation. Installer Screen and VR shortcuts start RecRoom.exe directly. These facts make platform context a plausible blocker. Direct launch alone does not establish which Steam prerequisite failed. |
+| Steam client, account entitlement and launch context | User reported no Steam setup for this installation. Older installer builds created Screen and VR shortcuts that started RecRoom.exe directly. Setup 0.5.2 omits those shortcuts. These facts make platform context a plausible blocker. Direct launch alone does not establish which Steam prerequisite failed. |
 | Missing native Steam runtime or wrong OS user | Unverified. Check the authorized install through Steam and run under the same Windows user/privilege level. Restore missing components only through the supported distribution. |
 | Incorrect game build | App 471710, depot 471711, manifest 6426603215211043630 are the target. The supplied readiness result was GAME_BUILD_ID=UNVERIFIED. Matching interop signatures alone cannot establish depot identity. |
 | Missing interop or failed patch initialization | User's earlier Windows run loaded patch 0.3.1, installed required hooks and executed the discovery callback. These stages succeeded in that run. Loader identified itself as be.697. The current package still targets 6.0.0-pre.2. |
@@ -15,14 +15,14 @@ The supplied screenshot reports “Failed to initialize Steam Platform”. No ma
 
 1. Use a Steam installation/account authorized for the game and the exact archived build. Confirm Steam's installed folder for the game is the tested copy before using Play. If Steam selects a different version, mark the archived-build test BLOCKED. A launch of a current build cannot verify this depot.
 2. Run the existing depot identity check against your trusted local manifest. With the game closed, record the start time in PowerShell. Use the game's supported launch flow. Record the visible screen and observe discovery independently.
-3. While the game is open run the following from KromaRec-Client. Set the optional Player.log parameter to the actual Unity log for the tested game. The script prints stage labels and checks log file freshness. A log updated in place can contain older lines. Retain separate logs per run. A running Steam process alone does not establish sign-in or entitlement.
+3. While the game is open run the following from KromaRecClient. Set the optional Player.log parameter to the actual Unity log for the tested game. The script prints stage labels and checks log file freshness. A log updated in place can contain older lines. Retain separate logs per run. A running Steam process alone does not establish sign-in or entitlement.
 
 ```powershell
 $game = 'C:\Games\KromaRec-20230414'
 # Before launching:
 $start = Get-Date
 # After the first screen:
-.\scripts\Test-PlatformStartup.ps1 -GamePath $game -Since $start
+.\scripts\Test-PlatformStartup.ps1 -GamePath $game -Since $start -IncludeSteam
 # Supply -PlayerLog with the actual Player.log path to check the literal Steam error.
 ```
 

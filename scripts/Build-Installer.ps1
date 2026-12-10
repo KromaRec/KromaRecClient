@@ -10,8 +10,11 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $patch = (Resolve-Path -LiteralPath $PatchDll).Path
 $manifest = Get-Content -LiteralPath $DepotManifest
-if (!($manifest -match '^Content Manifest for Depot 471711\s*$') -or
-    !($manifest -match '^Manifest ID / date\s*:\s*6426603215211043630\s*/')) {
+$depots = @($manifest -match '^Content Manifest for Depot\s+')
+$ids = @($manifest -match '^Manifest ID / date\s*:')
+if ($depots.Count -ne 1 -or $ids.Count -ne 1 -or
+    $depots[0] -notmatch '^Content Manifest for Depot 471711\s*$' -or
+    $ids[0] -notmatch '^Manifest ID / date\s*:\s*6426603215211043630\s*/') {
     throw 'Supply the text manifest produced by DepotDownloader 3.4.0 for depot 471711, manifest 6426603215211043630.'
 }
 $files = [ordered]@{
@@ -29,14 +32,16 @@ $defines = foreach ($key in $files.Keys) {
 }
 $sourceHash = (Get-FileHash -LiteralPath $patch -Algorithm SHA256).Hash
 $identity = [Reflection.AssemblyName]::GetAssemblyName($patch)
-if ($identity.Name -cne 'KromaRec.Patch' -or $identity.Version.ToString() -ne '0.4.0.0') {
-    throw 'Build KromaRec.Patch 0.4.0 against 20230414 and pass its release DLL.'
+if ($identity.Name -cne 'KromaRec.Patch' -or $identity.Version.ToString() -ne '0.5.2.0') {
+    throw 'Build KromaRec.Patch 0.5.2 against 20230414 and pass its release DLL.'
 }
 
 $stage = Join-Path $root 'stage'
 $work = Join-Path $root ('stage-' + [guid]::NewGuid())
-$null = New-Item -ItemType Directory -Path $work
+# Keep stage stable while the compiler reads it. The OS releases this lock on exit.
+$lock = [IO.File]::Open((Join-Path $root '.installer-build.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
 try {
+    $null = New-Item -ItemType Directory -Path $work
     if (!$BepInExZip) {
         $BepInExZip = Join-Path $work 'BepInEx.zip'
         Invoke-WebRequest -UseBasicParsing -OutFile $BepInExZip -Uri 'https://github.com/BepInEx/BepInEx/releases/download/v6.0.0-pre.2/BepInEx-Unity.IL2CPP-win-x64-6.0.0-pre.2.zip'
@@ -63,6 +68,7 @@ try {
     }
     $stagedIdentity = [Reflection.AssemblyName]::GetAssemblyName($payload)
     if ($stagedIdentity.FullName -cne $identity.FullName) { throw 'Staged plugin identity mismatch.' }
+    Set-Content -Encoding Ascii -LiteralPath (Join-Path $work 'installed.sha256') -Value ('0.5.2 ' + $sourceHash.ToLowerInvariant())
     $defines + @('#define PatchSHA256 "' + (Get-FileHash -LiteralPath $payload).Hash + '"') |
         Set-Content -Encoding Ascii -LiteralPath (Join-Path $work 'checksums.iss')
     $loaderEntries = foreach ($item in $bundled) {
@@ -79,12 +85,22 @@ try {
 
     Set-Content -Encoding Ascii -LiteralPath (Join-Path $work 'loader.owner') -Value 'KromaRec Client loader 6.0.0-pre.2'
     if ($BepInExZip -eq (Join-Path $work 'BepInEx.zip')) { Remove-Item -LiteralPath $BepInExZip }
-    if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
-    Move-Item -LiteralPath $work -Destination $stage
-    if (!$StageOnly) {
-        & $Iscc (Join-Path $root 'KromaRecSetup.iss')
-        if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
+    $previous = "$work.previous"
+    if (Test-Path -LiteralPath $stage) { Move-Item -LiteralPath $stage -Destination $previous }
+    try {
+        Move-Item -LiteralPath $work -Destination $stage
+        if (!$StageOnly) {
+            & $Iscc (Join-Path $root 'KromaRecSetup.iss')
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
+        }
+    } catch {
+        if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
+        if (Test-Path -LiteralPath $previous) { Move-Item -LiteralPath $previous -Destination $stage }
+        throw
     }
+    if (Test-Path -LiteralPath $previous) { Remove-Item -LiteralPath $previous -Recurse -Force }
 } finally {
-    if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
+    try {
+        if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
+    } finally { $lock.Dispose() }
 }

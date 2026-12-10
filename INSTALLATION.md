@@ -1,12 +1,13 @@
-# Installing KromaRec Client
+# Existing installation
 
-1. Obtain the original Steam 20230414 depot using the pinned command in [BUILDING.md](BUILDING.md). Put it in a dedicated user-writable folder outside your current Steam installation.
-2. Close Rec Room. Run `KromaRecSetup-20230414.exe` and select the depot directory. Setup checks four critical files against manifest 6426603215211043630.
-3. Enter the HTTPS discovery and match origins, Luxon UDP host/port, region and Realtime UUID. See [CONFIGURATION.md](CONFIGURATION.md).
-4. For the platform baseline, start the licensed game from Steam after confirming its installed folder and supported build match the selected depot. The Screen shortcut starts the executable directly. VR uses the original RecFlare launch argument and remains to be verified. If Steam ownership or initialization fails, capture the exact error from the genuine Steam flow. Setup leaves Steam app identity and credentials alone.
+1. Keep the authorized 20230414 directory and its trusted depot record. Start the updated Launcher 0.3.0. Select the folder in Settings, choose the manifest text, save and verify the installation. Local file matching is separate from licensing.
+2. Use Client to install or repair the official pinned IL2CPP loader from a local ZIP. If the corresponding Interop already exists, retain it. Otherwise generate it through the supported platform start and close the game before continuing.
+3. Review HTTPS discovery and set the reachable Luxon endpoint, region and UUID. Use Install or repair to compile from genuine local wrappers. Existing user configuration is preserved. Apply server URLs creates a separate config backup.
+4. Alternatively, build the Inno installer according to ../BUILDING.md. Close the game and launcher. Run Setup and choose the existing directory directly. It checks four files against the trusted record used at packaging, installs the verified loader when needed and writes the checked DLL and receipt. It creates no direct game shortcuts. Remove obsolete shortcuts from older installations if necessary.
+5. Verify the installed version and digest. Use the matching launcher for Play. The authorized Steam registration must point to this directory. Nothing in Setup supplies platform credentials or starts the game.
 
-Setup installs BepInEx 6.0.0-pre.2 IL2CPP when needed. A pre-existing installation is reused when its pinned loader payload matches. RecFlare plugin copies must be removed from `BepInEx/plugins` before using KromaRec.
+## Repair and rollback
 
-**Repair** by closing the game and running the same installer again against the same folder. It repairs installed files that Setup owns and preserves the configuration. For a pre-existing loader that no longer matches, restore that loader from the pinned archive before retrying.
+Repeat Setup on the same folder for installer-owned components. Conflicting external loader files require the correct pinned versions. Launcher rollback restores the last valid backed-up managed DLL and receipt. A manually installed DLL may have only a byte backup. An older version requires a compatible launcher. Keep a separate config backup. Inno and Launcher use distinct locks, so run one at a time.
 
-**Uninstall** through Windows Installed apps or the uninstaller in the selected game folder. It removes installer-owned files and shortcuts. Your game, generated interop, logs, and user-editable config remain. A loader already present before setup remains available to other mods.
+Windows uninstall removes Setup-owned files. Verify that existing external loader files, config and user data survive on a disposable copy before relying on the native uninstall path. See ../NATIVE-TESTING.md.
