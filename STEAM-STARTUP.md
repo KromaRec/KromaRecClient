@@ -14,7 +14,7 @@ The supplied screenshot reports “Failed to initialize Steam Platform”. No ma
 ## Reproduce with a fresh log
 
 1. Use a Steam installation/account authorized for the game and the exact archived build. Confirm Steam's installed folder for the game is the tested copy before using Play. If Steam selects a different version, mark the archived-build test BLOCKED. A launch of a current build cannot verify this depot.
-2. Run the existing depot identity check against your trusted local manifest. With the game closed, record the start time in PowerShell. Use the game's supported launch flow. Record the visible screen and observe discovery independently.
+2. If you have a trusted local manifest, run the depot identity check and record the result. With the game closed, record the start time in PowerShell. Use the game's supported launch flow. Record the visible screen and observe discovery independently.
 3. While the game is open run the following from KromaRecClient. Set the optional Player.log parameter to the actual Unity log for the tested game. The script prints stage labels and checks log file freshness. A log updated in place can contain older lines. Retain separate logs per run. A running Steam process alone does not establish sign-in or entitlement.
 
 ```powershell

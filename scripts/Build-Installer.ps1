@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$PatchDll,
-    [Parameter(Mandatory)][string]$DepotManifest,
+    [string]$DepotManifest,
     [string]$BepInExZip,
     [string]$Iscc = 'ISCC.exe',
     [switch]$StageOnly
@@ -9,26 +9,29 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $patch = (Resolve-Path -LiteralPath $PatchDll).Path
-$manifest = Get-Content -LiteralPath $DepotManifest
-$depots = @($manifest -match '^Content Manifest for Depot\s+')
-$ids = @($manifest -match '^Manifest ID / date\s*:')
-if ($depots.Count -ne 1 -or $ids.Count -ne 1 -or
-    $depots[0] -notmatch '^Content Manifest for Depot 471711\s*$' -or
-    $ids[0] -notmatch '^Manifest ID / date\s*:\s*6426603215211043630\s*/') {
-    throw 'Supply the text manifest produced by DepotDownloader 3.4.0 for depot 471711, manifest 6426603215211043630.'
-}
-$files = [ordered]@{
-    RecRoomExe = 'RecRoom.exe'
-    GameAssembly = 'GameAssembly.dll'
-    UnityPlayer = 'UnityPlayer.dll'
-    GlobalMetadata = 'RecRoom_Data\il2cpp_data\Metadata\global-metadata.dat'
-}
-$defines = foreach ($key in $files.Keys) {
-    $name = [regex]::Escape($files[$key]).Replace('\\', '[\\/]')
-    $line = @($manifest | Where-Object { $_ -match "^\s*\d+\s+\d+\s+([0-9a-f]{40})\s+[0-9a-f]+\s+$name\s*$" })
-    if ($line.Count -ne 1) { throw "Expected exactly one depot SHA-1 for $($files[$key])." }
-    $null = $line[0] -match '^\s*\d+\s+\d+\s+([0-9a-f]{40})\s+'
-    '#define ' + $key + 'SHA1 "' + $Matches[1].ToLowerInvariant() + '"'
+$defines = @()
+if ($DepotManifest) {
+    $manifest = Get-Content -LiteralPath $DepotManifest
+    $depots = @($manifest -match '^Content Manifest for Depot\s+')
+    $ids = @($manifest -match '^Manifest ID / date\s*:')
+    if ($depots.Count -ne 1 -or $ids.Count -ne 1 -or
+        $depots[0] -notmatch '^Content Manifest for Depot 471711\s*$' -or
+        $ids[0] -notmatch '^Manifest ID / date\s*:\s*6426603215211043630\s*/') {
+        throw 'Supply the text manifest produced by DepotDownloader 3.4.0 for depot 471711, manifest 6426603215211043630.'
+    }
+    $files = [ordered]@{
+        RecRoomExe = 'RecRoom.exe'
+        GameAssembly = 'GameAssembly.dll'
+        UnityPlayer = 'UnityPlayer.dll'
+        GlobalMetadata = 'RecRoom_Data\il2cpp_data\Metadata\global-metadata.dat'
+    }
+    $defines += foreach ($key in $files.Keys) {
+        $name = [regex]::Escape($files[$key]).Replace('\\', '[\\/]')
+        $line = @($manifest | Where-Object { $_ -match "^\s*\d+\s+\d+\s+([0-9a-f]{40})\s+[0-9a-f]+\s+$name\s*$" })
+        if ($line.Count -ne 1) { throw "Expected exactly one depot SHA-1 for $($files[$key])." }
+        $null = $line[0] -match '^\s*\d+\s+\d+\s+([0-9a-f]{40})\s+'
+        '#define ' + $key + 'SHA1 "' + $Matches[1].ToLowerInvariant() + '"'
+    }
 }
 $sourceHash = (Get-FileHash -LiteralPath $patch -Algorithm SHA256).Hash
 $identity = [Reflection.AssemblyName]::GetAssemblyName($patch)
@@ -42,6 +45,9 @@ $work = Join-Path $root ('stage-' + [guid]::NewGuid())
 $lock = [IO.File]::Open((Join-Path $root '.installer-build.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
 try {
     $null = New-Item -ItemType Directory -Path $work
+    foreach ($name in @('Test-LocalGame.ps1', 'Test-InteropBindings.ps1', 'loader-core-sha256.json')) {
+        Copy-Item -LiteralPath (Join-Path (Split-Path $root) "scripts/$name") -Destination $work
+    }
     if (!$BepInExZip) {
         $BepInExZip = Join-Path $work 'BepInEx.zip'
         Invoke-WebRequest -UseBasicParsing -OutFile $BepInExZip -Uri 'https://github.com/BepInEx/BepInEx/releases/download/v6.0.0-pre.2/BepInEx-Unity.IL2CPP-win-x64-6.0.0-pre.2.zip'

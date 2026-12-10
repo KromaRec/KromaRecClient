@@ -1,3 +1,3 @@
-# Building KromaRec Client 0.5.2
+# Building KromaRecClient
 
-Follow ../BUILDING.md from the archive root. The installer requires the genuine KromaRec.Patch assembly version 0.5.2.0, the 20230414 Steam depot manifest and pinned Windows x64 IL2CPP loader. Pass -StageOnly to scripts/Build-Installer.ps1 to prepare the installer payload without invoking ISCC.
+Follow ../BUILDING.md from the extracted archive root. The default inputs are the genuine KromaRec.Patch 0.5.2.0 DLL and pinned Windows x64 IL2CPP loader ZIP. Use -StageOnly for payload staging. Add -DepotManifest only when packaging a strict installer with trusted depot fingerprints.

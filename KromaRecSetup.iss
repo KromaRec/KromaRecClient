@@ -29,6 +29,9 @@ AppMutex=KromaRecClientSetup
 SetupMutex=KromaRecClientInstaller
 
 [Files]
+Source: "stage\Test-LocalGame.ps1"; Flags: dontcopy
+Source: "stage\Test-InteropBindings.ps1"; Flags: dontcopy
+Source: "stage\loader-core-sha256.json"; Flags: dontcopy
 #include "stage\loader-files.iss"
 Source: "stage\loader.owner"; DestDir: "{app}\BepInEx"; DestName: "kromarec-loader.owner"; Flags: ignoreversion; Check: InstallLoader
 Source: "stage\loader.sha256"; Flags: dontcopy
@@ -227,11 +230,30 @@ begin
 end;
 
 function VerifyGame: String;
+var
+  Args: String;
+  Status: Integer;
 begin
+  Result := 'PowerShell compatibility check failed. Check local script policy and run scripts\Test-LocalGame.ps1 -GamePath "<game folder>" -RequireInterop from the source archive for details.';
+  ExtractTemporaryFile('Test-LocalGame.ps1');
+  ExtractTemporaryFile('Test-InteropBindings.ps1');
+  ExtractTemporaryFile('loader-core-sha256.json');
+  Args := '-NoProfile -NonInteractive -File "' + ExpandConstant('{tmp}\Test-LocalGame.ps1') +
+    '" -GamePath "' + ExpandConstant('{app}') + '"';
+#ifdef RecRoomExeSHA1
+  if DirExists(ExpandConstant('{app}\BepInEx\interop')) then Args := Args + ' -RequireInterop';
+#else
+  Args := Args + ' -RequireInterop';
+#endif
+  if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Args, '', SW_HIDE, ewWaitUntilTerminated, Status) then Exit;
+  if Status <> 0 then Exit;
+  Result := '';
+#ifdef RecRoomExeSHA1
   Result := VerifyGameFile('RecRoom.exe', '{#RecRoomExeSHA1}');
   if Result = '' then Result := VerifyGameFile('GameAssembly.dll', '{#GameAssemblySHA1}');
   if Result = '' then Result := VerifyGameFile('UnityPlayer.dll', '{#UnityPlayerSHA1}');
   if Result = '' then Result := VerifyGameFile('RecRoom_Data\il2cpp_data\Metadata\global-metadata.dat', '{#GlobalMetadataSHA1}');
+#endif
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
@@ -239,7 +261,8 @@ var
   Problem: String;
 begin
   Problem := '';
-  if CurPageID = wpSelectDir then Problem := VerifyGame;
+  if (CurPageID = wpSelectDir) and not FileExists(AddBackslash(WizardDirValue) + 'RecRoom.exe') then
+    Problem := 'Choose the existing Rec Room directory.';
   if CurPageID = BackendPage.ID then begin
     if not IsHttpsOrigin(BackendPage.Values[0]) or ((BackendPage.Values[1] <> '') and not IsHttpsOrigin(BackendPage.Values[1])) then
       Problem := 'Enter the discovery HTTPS origin and optionally a match HTTPS origin.';
