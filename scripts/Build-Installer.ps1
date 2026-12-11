@@ -35,8 +35,8 @@ if ($DepotManifest) {
 }
 $sourceHash = (Get-FileHash -LiteralPath $patch -Algorithm SHA256).Hash
 $identity = [Reflection.AssemblyName]::GetAssemblyName($patch)
-if ($identity.Name -cne 'KromaRec.Patch' -or $identity.Version.ToString() -ne '0.5.2.0') {
-    throw 'Build KromaRec.Patch 0.5.2 against 20230414 and pass its release DLL.'
+if ($identity.Name -cne 'KromaRec.Patch' -or $identity.Version.ToString() -ne '0.5.3.0') {
+    throw 'Build KromaRec.Patch 0.5.3 against 20230414 and pass its release DLL.'
 }
 
 $stage = Join-Path $root 'stage'
@@ -74,7 +74,7 @@ try {
     }
     $stagedIdentity = [Reflection.AssemblyName]::GetAssemblyName($payload)
     if ($stagedIdentity.FullName -cne $identity.FullName) { throw 'Staged plugin identity mismatch.' }
-    Set-Content -Encoding Ascii -LiteralPath (Join-Path $work 'installed.sha256') -Value ('0.5.2 ' + $sourceHash.ToLowerInvariant())
+    Set-Content -Encoding Ascii -LiteralPath (Join-Path $work 'installed.sha256') -Value ('0.5.3 ' + $sourceHash.ToLowerInvariant())
     $defines + @('#define PatchSHA256 "' + (Get-FileHash -LiteralPath $payload).Hash + '"') |
         Set-Content -Encoding Ascii -LiteralPath (Join-Path $work 'checksums.iss')
     $loaderEntries = foreach ($item in $bundled) {

@@ -19,6 +19,6 @@ $exe = Join-Path $GamePath 'RecRoom.exe'
     GameExecutablePresent = Test-Path -LiteralPath $exe -PathType Leaf
     SteamInitFailure = Read-Stage $PlayerLog 'Failed to initialize Steam Platform'
     PatchLoaded = Read-Stage $bep 'Loading \[KromaRec Patch'
-    HooksInstalled = Read-Stage $bep 'KromaRec 0\.5\.2 hooks installed'
+    HooksInstalled = Read-Stage $bep 'KromaRec 0\.5\.3 hooks installed'
     DiscoveryAccepted = Read-Stage $bep 'RecNet discovery: service origins accepted'
 }

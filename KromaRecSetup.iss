@@ -6,7 +6,7 @@
 AppId={{B6032AF7-9C25-49D8-9438-D04386181656}
 AppName=KromaRec Client
 AppPublisher=KromaRec
-AppVersion=0.5.2
+AppVersion=0.5.3
 AppSupportURL=https://github.com/KromaRec/KromaRecClient
 DefaultDirName={code:ExistingGame}
 AppendDefaultDirName=no
@@ -99,7 +99,7 @@ var
 begin
   if not LoadStringFromFile(ExpandConstant('{app}\KromaRec-backups\installed.sha256'), RecordText) then
     RaiseException('Installed receipt is missing.');
-  if Trim(String(RecordText)) <> '0.5.2 ' + Lowercase('{#PatchSHA256}') then
+  if Trim(String(RecordText)) <> '0.5.3 ' + Lowercase('{#PatchSHA256}') then
     RaiseException('Installed receipt does not match the patch.');
 end;
 
