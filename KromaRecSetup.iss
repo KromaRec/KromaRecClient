@@ -6,7 +6,7 @@
 AppId={{B6032AF7-9C25-49D8-9438-D04386181656}
 AppName=KromaRec Client
 AppPublisher=KromaRec
-AppVersion=0.5.3
+AppVersion=0.5.4
 AppSupportURL=https://github.com/KromaRec/KromaRecClient
 DefaultDirName={code:ExistingGame}
 AppendDefaultDirName=no
@@ -99,7 +99,7 @@ var
 begin
   if not LoadStringFromFile(ExpandConstant('{app}\KromaRec-backups\installed.sha256'), RecordText) then
     RaiseException('Installed receipt is missing.');
-  if Trim(String(RecordText)) <> '0.5.3 ' + Lowercase('{#PatchSHA256}') then
+  if Trim(String(RecordText)) <> '0.5.4 ' + Lowercase('{#PatchSHA256}') then
     RaiseException('Installed receipt does not match the patch.');
 end;
 
@@ -118,7 +118,7 @@ begin
   PhotonPage.Add('Photon Realtime UUID:', False);
   BackendPage.Values[0] := 'https://ns.rec.test';
   BackendPage.Values[1] := '';
-  PhotonPage.Values[0] := '127.0.0.1';
+  PhotonPage.Values[0] := '192.168.1.219';
   PhotonPage.Values[1] := '5058';
   PhotonPage.Values[2] := 'us';
   PhotonPage.Values[3] := '7a6eafd9-8a49-47bd-98da-c743525a3e72';
