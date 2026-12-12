@@ -6,7 +6,7 @@
 AppId={{B6032AF7-9C25-49D8-9438-D04386181656}
 AppName=KromaRec Client
 AppPublisher=KromaRec
-AppVersion=0.5.4
+AppVersion=0.5.5
 AppSupportURL=https://github.com/KromaRec/KromaRecClient
 DefaultDirName={code:ExistingGame}
 AppendDefaultDirName=no
@@ -99,17 +99,17 @@ var
 begin
   if not LoadStringFromFile(ExpandConstant('{app}\KromaRec-backups\installed.sha256'), RecordText) then
     RaiseException('Installed receipt is missing.');
-  if Trim(String(RecordText)) <> '0.5.4 ' + Lowercase('{#PatchSHA256}') then
+  if Trim(String(RecordText)) <> '0.5.5 ' + Lowercase('{#PatchSHA256}') then
     RaiseException('Installed receipt does not match the patch.');
 end;
 
 procedure InitializeWizard;
 begin
   BackendPage := CreateInputQueryPage(wpSelectDir, 'KromaRec backend',
-    'Enter the HTTPS service origins.',
+    'Use HTTPS or http://ns.rec.test:8080 for isolated test accounts only.',
     'Setup preserves the existing KromaRec configuration during repair. Edit that file to change servers after installation.');
   BackendPage.Add('Discovery origin:', False);
-  BackendPage.Add('Match HTTPS origin (optional):', False);
+  BackendPage.Add('Match origin (optional):', False);
   PhotonPage := CreateInputQueryPage(BackendPage.ID, 'KromaRec Photon',
     'Enter the Luxon server details.', 'Use the values configured by your server operator.');
   PhotonPage.Add('Photon NameServer host:', False);
@@ -203,11 +203,20 @@ begin
   Result := True;
 end;
 
+function ValidServicePair: Boolean;
+begin
+  if BackendPage.Values[0] = 'http://ns.rec.test:8080' then
+    Result := (BackendPage.Values[1] = '') or (BackendPage.Values[1] = 'http://match.rec.test:8080')
+  else
+    Result := IsHttpsOrigin(BackendPage.Values[0]) and
+      ((BackendPage.Values[1] = '') or IsHttpsOrigin(BackendPage.Values[1]));
+end;
+
 function ServerError: String;
 begin
   Result := '';
-  if not IsHttpsOrigin(BackendPage.Values[0]) or ((BackendPage.Values[1] <> '') and not IsHttpsOrigin(BackendPage.Values[1])) then
-    Result := 'Discovery and any explicit Match setting require an HTTPS origin without a path, query or credentials.'
+  if not ValidServicePair then
+    Result := 'Use HTTPS origins or the isolated local pair documented in README.md.'
   else if not IsHost(PhotonPage.Values[0]) or not IsPort(PhotonPage.Values[1]) then
     Result := 'Enter a Photon DNS name or IPv4 address and a UDP port from 1 to 65535.'
   else if (Length(PhotonPage.Values[2]) < 2) or (Length(PhotonPage.Values[2]) > 16) or
@@ -264,8 +273,8 @@ begin
   if (CurPageID = wpSelectDir) and not FileExists(AddBackslash(WizardDirValue) + 'RecRoom.exe') then
     Problem := 'Choose the existing Rec Room directory.';
   if CurPageID = BackendPage.ID then begin
-    if not IsHttpsOrigin(BackendPage.Values[0]) or ((BackendPage.Values[1] <> '') and not IsHttpsOrigin(BackendPage.Values[1])) then
-      Problem := 'Enter the discovery HTTPS origin and optionally a match HTTPS origin.';
+    if not ValidServicePair then
+      Problem := 'Check the discovery and match origins.';
   end;
   if CurPageID = PhotonPage.ID then Problem := ServerError;
   Result := Problem = '';

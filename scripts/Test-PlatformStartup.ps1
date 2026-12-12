@@ -22,6 +22,6 @@ $exe = Join-Path $GamePath 'RecRoom.exe'
     DiscoveryTransportFailure = Read-Stage $bep 'Discovery failed before HTTP'
     SteamInitFailure = Read-Stage $PlayerLog 'Failed to initialize Steam Platform'
     PatchLoaded = Read-Stage $bep 'Loading \[KromaRec Patch'
-    HooksInstalled = Read-Stage $bep 'KromaRec 0\.5\.4 hooks installed'
+    HooksInstalled = Read-Stage $bep 'KromaRec 0\.5\.5 hooks installed'
     DiscoveryAccepted = Read-Stage $bep 'RecNet discovery: service origins accepted'
 }

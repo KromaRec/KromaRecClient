@@ -6,8 +6,8 @@ Edit `BepInEx/config/net.kromarec.patch.cfg` as BepInEx INI with unquoted values
 | --- | --- | --- |
 | `General.Enabled` | `true` | Enables KromaRec hooks for this game process. |
 | `General.Debug` | `false` | Logs directory validation and sanitized status categories. |
-| `Backend.BaseUrl` | `https://ns.rec.test` | HTTPS discovery origin. Discovery advertises the individual service URLs. |
-| `Backend.MatchUrl` | `https://match.rec.test` | Optional. Leave empty to read Matchmaking from the validated HTTPS directory. A configured value must match the advertised origin including port. |
+| `Backend.BaseUrl` | `https://ns.rec.test` | HTTPS discovery by default. For isolated tests select http://ns.rec.test:8080 and follow the hosts instructions in ../README.md. Discovery advertises the individual service URLs. |
+| `Backend.MatchUrl` | empty | Optional. Leave empty to read Matchmaking from the validated service directory. A configured value must match the advertised origin including port. |
 | `Photon.NameServerHost` | `192.168.1.219` | Luxon NameServer DNS name or IPv4 address. Use the address reachable from this Windows machine. |
 | `Photon.NameServerPort` | `5058` | UDP port. |
 | `Photon.Region` | `eu` | Lowercase region matching both KromaRec and Luxon. |

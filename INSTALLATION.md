@@ -1,3 +1,7 @@
+## Local development on 0.10.7
+
+Follow the isolated network and hosts setup in ../README.md. Enter http://ns.rec.test:8080 as the discovery origin and leave Match blank. Existing configuration takes precedence during updates. Use the HTTPS procedure below for public services.
+
 # Existing installation
 
 1. Keep the authorized 20230414 directory. Start the updated Launcher 0.3.0. Select the folder in Settings, leave the optional record field empty or select a trusted export, save and verify the installation. Local file matching is separate from licensing.
