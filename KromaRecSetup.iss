@@ -6,7 +6,7 @@
 AppId={{B6032AF7-9C25-49D8-9438-D04386181656}
 AppName=KromaRec Client
 AppPublisher=KromaRec
-AppVersion=0.5.7
+AppVersion=0.5.8
 AppSupportURL=https://github.com/KromaRec/KromaRecClient
 DefaultDirName={code:ExistingGame}
 AppendDefaultDirName=no
@@ -99,7 +99,7 @@ var
 begin
   if not LoadStringFromFile(ExpandConstant('{app}\KromaRec-backups\installed.sha256'), RecordText) then
     RaiseException('Installed receipt is missing.');
-  if Trim(String(RecordText)) <> '0.5.7 ' + Lowercase('{#PatchSHA256}') then
+  if Trim(String(RecordText)) <> '0.5.8 ' + Lowercase('{#PatchSHA256}') then
     RaiseException('Installed receipt does not match the patch.');
 end;
 
@@ -116,7 +116,7 @@ begin
   PhotonPage.Add('Photon UDP port:', False);
   PhotonPage.Add('Photon region:', False);
   PhotonPage.Add('Photon Realtime UUID:', False);
-  BackendPage.Values[0] := 'https://ns.rec.test';
+  BackendPage.Values[0] := 'http://ns.rec.test:8080';
   BackendPage.Values[1] := '';
   PhotonPage.Values[0] := '192.168.1.219';
   PhotonPage.Values[1] := '5058';
@@ -338,7 +338,7 @@ begin
   ConfigDir := ExpandConstant('{app}\BepInEx\config');
   ConfigPath := AddBackslash(ConfigDir) + 'net.kromarec.patch.cfg';
   if FileExists(ConfigPath) then Exit;
-  Cfg := '[General]' + #13#10 + 'Enabled = true' + #13#10 + 'Debug = false' + #13#10#13#10 +
+  Cfg := '[General]' + #13#10 + 'Enabled = true' + #13#10 + 'Debug = true' + #13#10#13#10 +
     '[Backend]' + #13#10 + 'BaseUrl = ' + BackendPage.Values[0] + #13#10 +
     'MatchUrl = ' + BackendPage.Values[1] + #13#10#13#10 +
     '[Photon]' + #13#10 + 'NameServerHost = ' + PhotonPage.Values[0] + #13#10 +
