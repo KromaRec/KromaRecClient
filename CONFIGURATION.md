@@ -10,7 +10,7 @@ Edit `BepInEx/config/net.kromarec.patch.cfg` as BepInEx INI with unquoted values
 | `Backend.MatchUrl` | `https://match.rec.test` | Optional. Leave empty to read Matchmaking from the validated HTTPS directory. A configured value must match the advertised origin including port. |
 | `Photon.NameServerHost` | `192.168.1.219` | Luxon NameServer DNS name or IPv4 address. Use the address reachable from this Windows machine. |
 | `Photon.NameServerPort` | `5058` | UDP port. |
-| `Photon.Region` | `us` | Lowercase region matching both KromaRec and Luxon. |
+| `Photon.Region` | `eu` | Lowercase region matching both KromaRec and Luxon. |
 | `Photon.RealtimeAppId` | `7a6eafd9-8a49-47bd-98da-c743525a3e72` | The same lowercase Realtime UUID as `KROMAREC_PHOTON_REALTIME_APP_ID`. |
 | `Analytics.DisableTelemetry` | `true` | Requests Unity Analytics and Performance Reporting opt-outs. Native Unity telemetry may still run. |
 

@@ -120,7 +120,7 @@ begin
   BackendPage.Values[1] := '';
   PhotonPage.Values[0] := '192.168.1.219';
   PhotonPage.Values[1] := '5058';
-  PhotonPage.Values[2] := 'us';
+  PhotonPage.Values[2] := 'eu';
   PhotonPage.Values[3] := '7a6eafd9-8a49-47bd-98da-c743525a3e72';
 end;
 
