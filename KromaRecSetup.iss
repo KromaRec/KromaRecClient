@@ -6,7 +6,7 @@
 AppId={{B6032AF7-9C25-49D8-9438-D04386181656}
 AppName=KromaRec Client
 AppPublisher=KromaRec
-AppVersion=0.5.5
+AppVersion=0.5.7
 AppSupportURL=https://github.com/KromaRec/KromaRecClient
 DefaultDirName={code:ExistingGame}
 AppendDefaultDirName=no
@@ -99,7 +99,7 @@ var
 begin
   if not LoadStringFromFile(ExpandConstant('{app}\KromaRec-backups\installed.sha256'), RecordText) then
     RaiseException('Installed receipt is missing.');
-  if Trim(String(RecordText)) <> '0.5.5 ' + Lowercase('{#PatchSHA256}') then
+  if Trim(String(RecordText)) <> '0.5.7 ' + Lowercase('{#PatchSHA256}') then
     RaiseException('Installed receipt does not match the patch.');
 end;
 
@@ -206,7 +206,7 @@ end;
 function ValidServicePair: Boolean;
 begin
   if BackendPage.Values[0] = 'http://ns.rec.test:8080' then
-    Result := (BackendPage.Values[1] = '') or (BackendPage.Values[1] = 'http://match.rec.test:8080')
+    Result := (BackendPage.Values[1] = '') or (BackendPage.Values[1] = 'http://match.rec.test:8080') or (BackendPage.Values[1] = 'https://match.rec.test')
   else
     Result := IsHttpsOrigin(BackendPage.Values[0]) and
       ((BackendPage.Values[1] = '') or IsHttpsOrigin(BackendPage.Values[1]));
